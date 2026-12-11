@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHandleWebhookUpdatesCache(t *testing.T) {
@@ -30,8 +31,11 @@ func TestHandleWebhookUpdatesCache(t *testing.T) {
 	server.cacheMu.RLock()
 	cacheExpiresAt := server.cachedExpiresAt
 	server.cacheMu.RUnlock()
-	if !cacheExpiresAt.IsZero() {
-		t.Errorf("Webhook cache should not expire, got expiration %v", cacheExpiresAt)
+	if cacheExpiresAt.IsZero() {
+		t.Error("Webhook cache should have an expiration")
+	}
+	if remaining := time.Until(cacheExpiresAt); remaining > maxCacheAge || remaining <= 0 {
+		t.Errorf("Webhook cache should expire within %v, got %v", maxCacheAge, remaining)
 	}
 }
 

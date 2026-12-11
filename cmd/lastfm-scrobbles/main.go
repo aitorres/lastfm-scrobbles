@@ -16,6 +16,8 @@ import (
 const (
 	// cacheTTL defines how long the cached response from Last.fm is valid.
 	cacheTTL = 60 * time.Second
+	// maxCacheAge prevents stale cached entries from remaining indefinitely.
+	maxCacheAge = 10 * time.Minute
 	// rateLimit defines the maximum number of requests allowed per minute per IP address.
 	rateLimit = 90
 	// rateLimitWindow defines the time window for rate limiting.
@@ -149,7 +151,7 @@ func (s *Server) setWebhookCache(response *ScrobblingResponse) {
 	defer s.cacheMu.Unlock()
 
 	s.cachedResponse = response
-	s.cachedExpiresAt = time.Time{}
+	s.cachedExpiresAt = time.Now().Add(maxCacheAge)
 }
 
 func (s *Server) hasLastFMConfig() bool {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestHandleGetIsScrobblingCacheHit(t *testing.T) {
@@ -284,5 +285,19 @@ func TestHandleHealthMethodNotAllowed(t *testing.T) {
 
 	if w.Code != http.StatusMethodNotAllowed {
 		t.Errorf("Expected status 405, got %d", w.Code)
+	}
+}
+
+func TestWebhookCacheExpiresWithinTenMinutes(t *testing.T) {
+	server := NewServer()
+	server.setWebhookCache(&ScrobblingResponse{IsScrobbling: true, Track: "Song", Artist: "Artist"})
+
+	server.cacheMu.RLock()
+	expiresAt := server.cachedExpiresAt
+	server.cacheMu.RUnlock()
+
+	remaining := time.Until(expiresAt)
+	if remaining <= 0 || remaining > maxCacheAge {
+		t.Errorf("Webhook cache should expire within %v, got %v", maxCacheAge, remaining)
 	}
 }
